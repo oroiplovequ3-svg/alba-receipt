@@ -19,6 +19,8 @@ export const metadata: Metadata = {
     "실수령액 계산기",
     "알바 세금 3.3%",
     "야간수당",
+    "사장님 총인건비",
+    "4대보험 사업주 부담",
   ],
   alternates: { canonical: "/" },
   openGraph: {
@@ -46,7 +48,7 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   maximumScale: 5,
-  themeColor: "#F2F4F8",
+  themeColor: "#F2F4F6",
 };
 
 const jsonLd = {
@@ -69,6 +71,8 @@ const jsonLd = {
         "4대보험 9.7% · 3.3% 원천징수 공제 반영",
         "휴게시간·연장·야간 50% 가산 반영",
         "실제 입금액과 예상 실수령액 차액 확인",
+        "3.3% 원천징수 · 4대보험 · 공제 없음 실수령액 비교",
+        "사장님 총인건비(사업주 4대보험 부담) 계산",
       ],
     },
     {

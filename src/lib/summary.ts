@@ -1,6 +1,7 @@
 import {
   compareRealPay,
   type DeductionLine,
+  type EmployerCost,
   type PayInput,
   type PayResult,
   type TaxType,
@@ -217,4 +218,46 @@ export function buildCheckMessage(summary: PaySummary, actualPay: number): strin
     )}원 적습니다. 급여명세서나 공제 내역을 한 번 확인해 주실 수 있을까요? 감사합니다.`,
   );
   return blocks.join("\n");
+}
+
+/** 사장님 모드에서 복사하는 월 인건비 명세 */
+export function buildEmployerText(
+  summary: PaySummary,
+  cost: EmployerCost,
+  workerNet: number,
+): string {
+  const lines: string[] = [];
+  lines.push(`🧾 알바영수증 — ${summary.periodLabel} 인건비 계산`);
+  lines.push("");
+  lines.push(
+    `· 근무: ${summary.scheduleLabel} · 시급 ${Math.round(summary.effectiveWage).toLocaleString(
+      "ko-KR",
+    )}원${summary.probationApplied ? " (수습 90%)" : ""}`,
+  );
+  lines.push("--------------------------------");
+  lines.push(`기본급  ${Math.round(summary.basePay).toLocaleString("ko-KR")}원`);
+  lines.push(`주휴수당  ${Math.round(summary.holidayPay).toLocaleString("ko-KR")}원`);
+  if (summary.overtimePay > 0) {
+    lines.push(`연장수당  ${Math.round(summary.overtimePay).toLocaleString("ko-KR")}원`);
+  }
+  if (summary.nightPay > 0) {
+    lines.push(`야간가산  ${Math.round(summary.nightPay).toLocaleString("ko-KR")}원`);
+  }
+  lines.push(`지급 급여 합계  ${Math.round(cost.payroll).toLocaleString("ko-KR")}원`);
+  lines.push("--------------------------------");
+  lines.push("사업주 4대보험 부담");
+  cost.lines.forEach((line) => {
+    lines.push(`  ${line.label}  ${line.amount.toLocaleString("ko-KR")}원`);
+  });
+  lines.push(
+    `  합계 (${(cost.contributionRate * 100).toFixed(2)}%)  ${cost.totalContribution.toLocaleString(
+      "ko-KR",
+    )}원`,
+  );
+  lines.push("================================");
+  lines.push(`★ 월 총인건비  ${Math.round(cost.totalCost).toLocaleString("ko-KR")}원`);
+  lines.push("--------------------------------");
+  lines.push(`알바생 예상 실수령액  ${Math.round(workerNet).toLocaleString("ko-KR")}원 (${TAX_LABEL[summary.taxType]})`);
+  lines.push(`생성일: ${dateLabel()} · 알바영수증`);
+  return lines.join("\n");
 }

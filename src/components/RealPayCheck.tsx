@@ -34,30 +34,30 @@ export function RealPayCheck({
     comparison &&
     (comparison.status === "short"
       ? {
-          wrap: "border-rose-200 bg-rose-50",
-          title: "text-rose-700",
+          wrap: "bg-negative/5",
+          title: "text-negative",
           label: `예상보다 ${won(comparison.gap)}원 덜 받았어요`,
           emoji: "😮",
           sub: `예상 실수령액의 ${comparison.ratio.toFixed(1)}% · 확인이 필요해요`,
         }
       : comparison.status === "over"
         ? {
-            wrap: "border-brand-100 bg-brand-50",
+            wrap: "bg-brand-50",
             title: "text-brand-700",
             label: `예상보다 ${won(comparison.gap)}원 더 받았어요`,
             emoji: "🎉",
             sub: "가산수당이나 정산이 더해졌을 수 있어요",
           }
         : {
-            wrap: "border-emerald-200 bg-emerald-50",
-            title: "text-emerald-700",
+            wrap: "bg-positive/5",
+            title: "text-positive",
             label: "예상 금액과 정확히 일치해요",
             emoji: "✅",
             sub: "주휴수당·공제가 제대로 반영된 것 같아요",
           });
 
   return (
-    <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-card">
+    <section className="rounded-2xl bg-white p-5 shadow-card">
       <div className="flex items-start gap-3">
         <span className="grid h-9 w-9 shrink-0 place-items-center rounded-2xl bg-brand-50 text-lg">
           💸
@@ -86,14 +86,14 @@ export function RealPayCheck({
               const digits = event.target.value.replace(/[^0-9]/g, "").slice(0, 12);
               onActualTextChange(digits ? Number(digits).toLocaleString("ko-KR") : "");
             }}
-            className="tnum w-full rounded-xl border border-slate-300 bg-slate-50 py-3 pl-4 pr-10 text-right text-lg font-bold text-ink placeholder:text-sm placeholder:font-normal placeholder:text-ink-faint focus:border-brand focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand/25"
+            className="tnum w-full rounded-xl border border-transparent bg-grey-100 py-3 pl-4 pr-10 text-right text-lg font-bold text-ink placeholder:text-sm placeholder:font-normal placeholder:text-ink-faint focus:border-brand focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand/25"
           />
           <span className="pointer-events-none absolute right-4 top-3.5 text-sm text-ink-muted">원</span>
         </div>
       </div>
 
       {banner ? (
-        <div className={`mt-3 animate-rise rounded-2xl border p-4 ${banner.wrap}`}>
+        <div className={`mt-3 animate-rise rounded-2xl p-4 ${banner.wrap}`}>
           <p className={`flex items-center gap-1.5 text-sm font-extrabold ${banner.title}`}>
             <span aria-hidden="true">{banner.emoji}</span>
             {banner.label}
@@ -101,11 +101,11 @@ export function RealPayCheck({
           <p className="mt-1 text-[11px] text-ink-muted">{banner.sub}</p>
 
           <div className="mt-3 grid grid-cols-2 gap-2 text-[11px]">
-            <div className="rounded-xl bg-white/70 px-3 py-2">
+            <div className="rounded-xl bg-grey-50 px-3 py-2">
               <p className="text-ink-faint">예상 실수령액</p>
               <p className="tnum mt-0.5 text-[13px] font-bold text-ink">{won(summary.net)}원</p>
             </div>
-            <div className="rounded-xl bg-white/70 px-3 py-2">
+            <div className="rounded-xl bg-grey-50 px-3 py-2">
               <p className="text-ink-faint">실제 입금액</p>
               <p className="tnum mt-0.5 text-[13px] font-bold text-ink">{won(actual)}원</p>
             </div>
@@ -117,7 +117,7 @@ export function RealPayCheck({
         <button
           type="button"
           onClick={handleCopyMessage}
-          className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-rose-200 bg-white py-3 text-[13px] font-bold text-rose-600 transition active:scale-[0.99]"
+          className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border bg-white ring-1 ring-negative/20 py-3 text-[13px] font-bold text-negative transition active:scale-[0.99]"
         >
           {copied ? "✅ 메시지 복사 완료!" : "📩 사장님께 보낼 확인 메시지 복사"}
         </button>

@@ -9,7 +9,8 @@
     "start": "next start",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
-    "verify": "node --experimental-strip-types --test tests/pay.test.ts tests/calendar.test.ts"
+    "verify": "npm test",
+    "test": "node --experimental-strip-types --test tests/*.test.ts"
   },
   "dependencies": {
     "next": "15.5.29",

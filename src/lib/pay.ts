@@ -36,6 +36,41 @@ export const INSURANCE_TOTAL_RATE =
 export const FREELANCER_INCOME_TAX_RATE = 0.03;
 export const FREELANCER_LOCAL_TAX_RATE = 0.003;
 
+/**
+ * 2026년 사업주(자영업자) 부담률 — 근로자 요율과 같은 기준의 반대편 몫이다.
+ *  - 국민연금 9.5%의 절반 = 4.75%
+ *  - 건강보험 7.19%의 절반 = 3.595%
+ *  - 장기요양 = 건강보험료 × 13.14% (보수 대비 약 0.4724%)
+ *  - 고용보험(실업급여) 1.8%의 절반 = 0.9%
+ *  - 고용안정·직업능력개발 = 0.25% (150인 미만, 사업주 전액)
+ *  - 산재보험 = 업종별 (도소매·음식·숙박 0.8% + 출퇴근재해 0.06% = 0.86%)
+ */
+export const EMPLOYER_RATES = {
+  pension: 0.0475,
+  health: 0.03595,
+  longTermCare: 0.03595 * 0.1314,
+  employment: 0.009,
+  employmentStability: 0.0025,
+  industrialAccident: 0.0086,
+} as const;
+
+/** 산재보험을 뺀 사업주 부담률 (9.9674%) */
+export const EMPLOYER_BASE_RATE =
+  EMPLOYER_RATES.pension +
+  EMPLOYER_RATES.health +
+  EMPLOYER_RATES.longTermCare +
+  EMPLOYER_RATES.employment +
+  EMPLOYER_RATES.employmentStability;
+
+export const EMPLOYER_TOTAL_RATE = EMPLOYER_BASE_RATE + EMPLOYER_RATES.industrialAccident;
+
+/** 업종별 산재보험료율(2026년, 출퇴근재해 0.06% 포함) */
+export const INDUSTRIAL_ACCIDENT_PRESETS = [
+  { id: "food", label: "음식·숙박·소매", rate: 0.0086, note: "0.8% + 출퇴근 0.06%" },
+  { id: "service", label: "서비스·교육", rate: 0.0066, note: "0.6% + 출퇴근 0.06%" },
+  { id: "office", label: "부동산·임대", rate: 0.0076, note: "0.7% + 출퇴근 0.06%" },
+] as const;
+
 export type TaxType = "freelancer" | "insurance" | "none";
 
 export interface PayInput {
@@ -240,6 +275,129 @@ export function calcDeductions(
 
   const totalDeduction = deductions.reduce((sum, line) => sum + line.amount, 0);
   return { deductions, totalDeduction };
+}
+
+/** 세전 급여를 기준으로 4대보험 · 3.3% · 공제 없음 세 가지 실수령액을 나란히 계산한다. */
+export interface NetScenario {
+  id: TaxType;
+  label: string;
+  /** 표시용 공제율(%) */
+  ratePercent: number;
+  deduction: number;
+  net: number;
+  /** 4대보험 기준 실수령액보다 얼마나 많은지(원). 4대보험이면 0 */
+  diffVsInsurance: number;
+}
+
+export function calcNetScenarios(gross: number): NetScenario[] {
+  const base = Math.max(0, gross);
+  const insuredNet = base - calcDeductions(base, "insurance").totalDeduction;
+  const rows: { id: TaxType; label: string; ratePercent: number }[] = [
+    { id: "insurance", label: "4대보험", ratePercent: INSURANCE_TOTAL_RATE * 100 },
+    {
+      id: "freelancer",
+      label: "3.3% 원천징수",
+      ratePercent: (FREELANCER_INCOME_TAX_RATE + FREELANCER_LOCAL_TAX_RATE) * 100,
+    },
+    { id: "none", label: "공제 없음", ratePercent: 0 },
+  ];
+
+  return rows.map((row) => {
+    const { totalDeduction } = calcDeductions(base, row.id);
+    const net = base - totalDeduction;
+    return {
+      id: row.id,
+      label: row.label,
+      ratePercent: row.ratePercent,
+      deduction: totalDeduction,
+      net,
+      diffVsInsurance: net - insuredNet,
+    };
+  });
+}
+
+export type EmployerLineKey =
+  | "pension"
+  | "health"
+  | "longTermCare"
+  | "employment"
+  | "employmentStability"
+  | "industrialAccident";
+
+export interface EmployerLine {
+  key: EmployerLineKey;
+  label: string;
+  rate: number;
+  amount: number;
+}
+
+export interface EmployerCost {
+  /** 사업주가 지급하는 급여(기본급 + 주휴수당 + 연장·야간) */
+  payroll: number;
+  lines: EmployerLine[];
+  totalContribution: number;
+  /** 급여 대비 사업주 부담률(0.1083 = 10.83%) */
+  contributionRate: number;
+  /** 급여 + 사업주 부담 = 총인건비 */
+  totalCost: number;
+  industrialAccidentRate: number;
+}
+
+/** 사장님(자영업자)이 실제로 부담하는 월 총인건비를 계산한다. */
+export function calcEmployerCost(
+  payroll: number,
+  industrialAccidentRate: number = EMPLOYER_RATES.industrialAccident,
+): EmployerCost {
+  const base = Math.max(0, roundWon(payroll));
+  const accident = clamp(industrialAccidentRate, 0, 0.5);
+  const lines: EmployerLine[] = [
+    {
+      key: "pension",
+      label: "국민연금 (4.75%)",
+      rate: EMPLOYER_RATES.pension,
+      amount: roundWon(base * EMPLOYER_RATES.pension),
+    },
+    {
+      key: "health",
+      label: "건강보험 (3.595%)",
+      rate: EMPLOYER_RATES.health,
+      amount: roundWon(base * EMPLOYER_RATES.health),
+    },
+    {
+      key: "longTermCare",
+      label: "장기요양 (건보료의 13.14%)",
+      rate: EMPLOYER_RATES.longTermCare,
+      amount: roundWon(base * EMPLOYER_RATES.longTermCare),
+    },
+    {
+      key: "employment",
+      label: "고용보험 실업급여 (0.9%)",
+      rate: EMPLOYER_RATES.employment,
+      amount: roundWon(base * EMPLOYER_RATES.employment),
+    },
+    {
+      key: "employmentStability",
+      label: "고용안정·직업능력개발 (0.25%)",
+      rate: EMPLOYER_RATES.employmentStability,
+      amount: roundWon(base * EMPLOYER_RATES.employmentStability),
+    },
+    {
+      key: "industrialAccident",
+      label: `산재보험 (${(accident * 100).toFixed(2)}%)`,
+      rate: accident,
+      amount: roundWon(base * accident),
+    },
+  ];
+  const totalContribution = lines.reduce((sum, line) => sum + line.amount, 0);
+
+  return {
+    payroll: base,
+    lines,
+    totalContribution,
+    contributionRate: base > 0 ? totalContribution / base : 0,
+    totalCost: base + totalContribution,
+    industrialAccidentRate: accident,
+  };
 }
 
 export type RealPayStatus = "short" | "exact" | "over";

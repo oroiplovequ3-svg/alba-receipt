@@ -64,7 +64,7 @@ export function Receipt({ summary }: { summary: PaySummary }) {
     <section aria-label="이번 달 예상 급여 영수증" className="relative">
       <Zigzag flipped />
 
-      <div className="receipt-shadow border-x border-slate-200 bg-white px-5 pb-6 pt-5 font-mono">
+      <div className="receipt-shadow border-x border-grey-200 bg-white px-5 pb-6 pt-5 font-mono">
         <div className="text-center">
           <h2 className="text-[19px] font-black tracking-[0.28em] text-ink">ALBA RECEIPT</h2>
           <p className="mt-1 text-[10px] tracking-widest text-ink-faint">NO. {serial}-PAY</p>
@@ -73,7 +73,7 @@ export function Receipt({ summary }: { summary: PaySummary }) {
           </p>
         </div>
 
-        <div className="my-4 border-t border-dashed border-slate-300" />
+        <div className="my-4 border-t border-dashed border-grey-300" />
 
         <div className="space-y-1.5">
           <Row
@@ -126,7 +126,7 @@ export function Receipt({ summary }: { summary: PaySummary }) {
           ) : null}
         </div>
 
-        <div className="my-3 border-t border-dashed border-slate-300" />
+        <div className="my-3 border-t border-dashed border-grey-300" />
 
         <div className="space-y-1.5">
           <Row label="세전 급여 합계" value={`${won(summary.gross)}원`} valueClass="font-bold text-ink" />
