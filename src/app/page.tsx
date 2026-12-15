@@ -128,9 +128,12 @@ export default function AlbaReceiptPage() {
       if (rawMode === "simple" || rawMode === "calendar") setMode(rawMode);
       const rawRole = window.localStorage.getItem(STORAGE_KEY_ROLE);
       if (rawRole === "worker" || rawRole === "owner") setRole(rawRole);
-      const rawAccident = Number(window.localStorage.getItem(STORAGE_KEY_ACCIDENT));
-      if (Number.isFinite(rawAccident) && rawAccident >= 0 && rawAccident <= 0.5) {
-        setAccidentRate(rawAccident);
+      const rawAccident = window.localStorage.getItem(STORAGE_KEY_ACCIDENT);
+      if (rawAccident !== null && rawAccident !== "") {
+        const parsedAccident = Number(rawAccident);
+        if (Number.isFinite(parsedAccident) && parsedAccident >= 0 && parsedAccident <= 0.5) {
+          setAccidentRate(parsedAccident);
+        }
       }
       if (window.localStorage.getItem(STORAGE_KEY_UNLOCK) === "1") setUnlocked(true);
     } catch {
